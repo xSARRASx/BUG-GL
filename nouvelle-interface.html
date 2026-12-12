@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101221">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="strict-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MBtNP6BbhPoNxOsssSc25sM/rLJ30MOXZxw+LegGgPA=' https://www.gstatic.com; connect-src https://martin.guestlucky.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; img-src 'self' blob: data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-JLjWkMhRTn4L9s8YPpLh4aNG7CaWvwnDnViYq2Q7YmM=' https://www.gstatic.com; connect-src https://martin.guestlucky.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; img-src 'self' blob: data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Nouvelle interface · Tickets clients — BUG-GL</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
@@ -193,6 +193,46 @@ dialog img{max-width:100%;max-height:76dvh;border-radius:8px;display:block;margi
  @keyframes up{from{transform:translateY(25px);opacity:.35}to{transform:none;opacity:1}}
  @keyframes spin{to{transform:rotate(360deg)}}
 }
+.tab[data-state=trash] .ico{color:#c1c6df}
+.tab[data-state=trash][aria-pressed=true]{color:#ffe0dc;background:#402638;border-color:#7c4658}
+.tab[data-state=trash][aria-pressed=true] .count{background:#904254}
+.btn.remove{color:#ffb5bd;border-color:#684054;background:#362334}
+.btn.remove:hover:not(:disabled){background:#512940;color:#ffdee2;border-color:#a76275}
+#confirmTrash{width:min(420px,calc(100vw - 28px));padding:24px}
+#confirmTrash .symbol{display:grid;place-items:center;background:#3e2539;border:1px solid #6f394e;color:#ffacbc;height:42px;width:42px;border-radius:12px}
+#confirmTrash h2{margin:16px 0 8px;font-size:20px;letter-spacing:-.3px}
+#confirmTrash p{font-size:14px;color:#c6cce3;line-height:1.55}
+#confirmTrash .row{justify-content:flex-end;flex-wrap:wrap;margin:23px 0 0;gap:10px}
+#confirmTrash button{min-height:44px}
+#acceptTrash{background:#b33956;color:white;border-color:#cf536a}
+#acceptTrash:hover{background:#c64663}
+.in-bin{font-size:13px;line-height:1.55;color:#d9d4f5;display:flex;align-items:center;gap:10px;max-width:44ch}
+.in-bin .ico{color:#e7adbd}
+#detail .statebar .end-tools{margin-left:auto}
+@media(min-width:781px) and (max-width:1230px){
+ .toolbar{display:grid;grid-template-columns:1fr auto;gap:10px}
+ #tabs{grid-column:1/-1;flex-wrap:wrap}
+ .search{width:100%}
+ #board{height:calc(100dvh - 327px)}
+}
+@media(min-width:1231px){#tabs{flex-wrap:wrap}.search{min-width:175px}}
+@media(min-width:520px) and (max-width:780px){
+ #tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:519px){
+ .tab[data-state=trash]{display:flex;flex-direction:row;align-items:center;justify-content:center;grid-column:1/-1;min-height:40px;gap:8px;font-size:13px}
+ .tab[data-state=trash] .count{font-size:12px;background:#282c46;padding:2px 6px}
+ .tab[data-state=trash] .ico{display:block;width:16px;height:16px}
+ .end-tools .btn{min-height:44px;font-size:13px;gap:6px;padding:8px}
+ .end-tools .btn.primary{flex:1.6}
+ #toast{width:calc(100vw - 28px);text-align:center;bottom:14px}
+}
+@media(max-width:379px){
+ #confirmTrash{padding:18px}
+ #confirmTrash button{padding-inline:10px}
+ .end-tools .btn,.end-tools .btn.primary{flex-basis:100%}
+ .end-tools .btn.remove{order:2}
+}
 </style>
 </head>
 <body>
@@ -251,6 +291,13 @@ dialog img{max-width:100%;max-height:76dvh;border-radius:8px;display:block;margi
   <div id="empty" hidden><div class="illustration"></div><h2></h2><p></p><button class="btn" id="reset">Voir tous les tickets</button></div>
  </section>
 </main>
+<dialog id="confirmTrash" aria-labelledby="trashHeading" aria-describedby="trashNote">
+ <span class="symbol" data-icon="trash"></span>
+ <h2 id="trashHeading">Supprimer ce ticket ?</h2>
+ <p id="trashNote">Le client ne verra plus ce ticket ni ses pièces jointes dans GuestLucky. Vous pourrez les restaurer depuis la corbeille.</p>
+ <div class="row"><button class="btn" type="button" id="cancelTrash" autofocus>Annuler</button>
+ <button class="btn" type="button" id="acceptTrash" data-icon="trash">Supprimer</button></div>
+</dialog>
 <dialog id="photo"><div class="row"><b class="fill" id="filename"></b><button class="square" id="save" aria-label="Télécharger l’image" data-icon="download"></button><button class="square" id="close" aria-label="Fermer la photo" data-icon="x"></button></div><img id="image" alt=""></dialog>
 <div id="toast" role="status" hidden></div>
 <script src="js/firebase-config.js?v=29"></script>
@@ -258,8 +305,10 @@ dialog img{max-width:100%;max-height:76dvh;border-radius:8px;display:block;margi
 const $ = id => document.getElementById(id);
 const api = 'https://martin.guestlucky.io/integrations/bug-gl/tickets';
 const mobile = matchMedia('(max-width:780px)');
-const labels = {all:'Tous', new:'À traiter', working:'En cours', done:'Traité'};
+const labels = {all:'Tous', new:'À traiter', working:'En cours', done:'Traité', trash:'Corbeille'};
 const icons = {
+  trash:'M3 6h18M9 6V3h6v3m4 0-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6m5 4v7m4-7v7',
+  restore:'M3 4v6h6M3 10a9 9 0 1 1 1.8 8M12 7v5l3 2',
   ticket:'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zm12 2v1m0 3v2m0 3v1M7 10h4m-4 4h2',
   left:'M20 12H4m7-7-7 7 7 7', right:'M4 12h16m-7-7 7 7-7 7', down:'m6 9 6 6 6-6',
   logout:'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
@@ -301,6 +350,7 @@ document.querySelectorAll('[data-icon]').forEach(n=>n.append(icon(n.dataset.icon
 document.querySelectorAll('.illustration').forEach(n=>n.append($('art').content.cloneNode(true)));
 let auth, sdk, current=null, epoch=0, currentLoad, revision=0, working=false, state='all', page=1, selected=null;
 let rows=[], last='', listPosition=0, debounce, toastTimer, preview=null, paused=false;
+let confirmTarget=null, snapshot=null;
 const activeRequests=new Set();
 function martin(){
   try{return self===top && localStorage.getItem('bugtracker_user')==='Martin Moré'}catch{return false}
@@ -325,6 +375,8 @@ function lock(){
   rows=[];last='';selected=null;state='all';page=1;listPosition=0;
   $('work').hidden=true;$('work').classList.remove('open');$('account').hidden=true;
   $('query').value='';$('sort').value='desc';$('sortText').textContent='Plus récents';
+  confirmTarget=null;snapshot=null;
+  $('confirmTrash').close();$('trashHeading').textContent='Supprimer ce ticket ?';
   $('login').reset();$('photo').close();clearPhoto();
   for(const id of ['detail','list','paging','alert','toast'])$(id).replaceChildren();
   $('tabs').querySelectorAll('.count').forEach(n=>n.textContent='0');
@@ -487,24 +539,34 @@ $('image').onerror=()=>{if(preview){$('photo').close();toast('Aperçu indisponib
 $('save').onclick=()=>{if(preview && valid(epoch))download(preview,$('filename').textContent)};
 function detail(t){
   const [title,rest]=splitMessage(t);
-  const backButton=button('back row',null,back,icon('left'),'Tous les tickets');backButton.id='back-list';
+  const backButton=button('back row',null,back,icon('left'),t.trashed?'Corbeille':'Tous les tickets');backButton.id='back-list';
   const top=div('row spread intro',div('meta',span('ref','Ticket #'+t.id),dateInfo(t,true)));
   const msg=div('message',el('h2','',title));
   if(rest)msg.append(el('p','body',rest));
   const link=pageLink(t);if(link)msg.append(link);
-  const picker=el('select','');picker.setAttribute('aria-label','Modifier le statut');
-  for(const code of ['new','working','done'])picker.add(new Option(labels[code],code,false,t.state===code));
-  picker.onchange=()=>{const value=picker.value;picker.value=t.state;change(t,value)};
-  const badge=pill(t.state);badge.append(icon('down'));
-  top.append(el('label','change',badge,picker));
   const actions=div('row end-tools');
-  if(t.state==='done'){
-    actions.append(button('btn',null,()=>change(t,'working'),icon('refresh'),'Rouvrir le ticket'));
+  let note;
+  if(t.trashed){
+    top.append(pill(t.state));
+    const stamp=t.trashed_at?new Date(t.trashed_at).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'';
+    note=div('in-bin',icon('trash'),(stamp?'Supprimé le '+stamp+'. ':'')+'Le client ne voit plus ce ticket.');
+    actions.append(button('btn primary restore',null,()=>change(t,t.state,'restore'),icon('restore'),'Restaurer'));
   }else{
-    const next=t.state==='new'?'working':'done';
-    actions.append(button('btn primary',null,()=>change(t,next),icon(next==='done'?'check':'right'),next==='done'?'Marquer comme traité':'Prendre en charge'));
+    const picker=el('select','');picker.setAttribute('aria-label','Modifier le statut');
+    for(const code of ['new','working','done'])picker.add(new Option(labels[code],code,false,t.state===code));
+    picker.onchange=()=>{const value=picker.value;picker.value=t.state;change(t,value)};
+    const badge=pill(t.state);badge.append(icon('down'));
+    top.append(el('label','change',badge,picker));
+    note=deadline(t);
+    actions.append(button('btn remove',null,()=>confirmTrash(t),icon('trash'),'Supprimer'));
+    if(t.state==='done'){
+      actions.append(button('btn',null,()=>change(t,'working'),icon('refresh'),'Rouvrir le ticket'));
+    }else{
+      const next=t.state==='new'?'working':'done';
+      actions.append(button('btn primary',null,()=>change(t,next),icon(next==='done'?'check':'right'),next==='done'?'Marquer comme traité':'Prendre en charge'));
+    }
   }
-  const actionBar=div('row spread statebar',deadline(t),actions);
+  const actionBar=div('row spread statebar',note,actions);
   $('detail').replaceChildren(backButton,top,msg,contact(t));
   if(t.files.length){
     const files=div('files',...t.files.map((file,i)=>attachment(t,file,i)));
@@ -518,11 +580,12 @@ function sync(ok){
   if(ok)$('sync').title='Actualisé à '+new Date().toLocaleTimeString('fr-FR');
 }
 function render(data){
-  const next=JSON.stringify(data);
+  snapshot=data;
+  const next=state+'|'+JSON.stringify(data);
   $('gate').hidden=true;$('work').hidden=false;$('alert').hidden=true;
   $('account').hidden=false;sync(true);
   for(const tab of $('tabs').children){
-    tab.querySelector('.count').textContent=data.counts[tab.dataset.state];
+    tab.querySelector('.count').textContent=data.counts[tab.dataset.state]??0;
     tab.setAttribute('aria-pressed',String(tab.dataset.state===state));
   }
   if(next===last)return;
@@ -530,6 +593,12 @@ function render(data){
   $('board').hidden=!rows.length;$('empty').hidden=!!rows.length;
   if(!rows.length){
     selected=null;$('list').replaceChildren();$('detail').replaceChildren();$('work').classList.remove('open');
+    $('reset').textContent=state==='trash' && $('query').value.trim()?'Effacer la recherche':'Voir tous les tickets';
+    if(state==='trash' && !$('query').value.trim()){
+      $('empty').querySelector('h2').textContent='La corbeille est vide';
+      $('empty').querySelector('p').textContent='Les tickets supprimés resteront ici jusqu’à leur restauration.';
+      $('reset').hidden=false;return;
+    }
     const filtered=$('query').value.trim() || state!=='all';
     $('empty').querySelector('h2').textContent=filtered?'Aucun résultat':'Aucun ticket pour le moment';
     $('empty').querySelector('p').textContent=filtered?'Essayez un autre mot ou changez de statut.':'Les prochains signalements de vos clients apparaîtront ici automatiquement.';
@@ -554,13 +623,13 @@ function render(data){
 }
 async function load(background=false){
   const key=epoch;
-  if(!valid(key) || working || (background && (currentLoad || document.hidden || $('photo').open || debounce)))return;
+  if(!valid(key) || working || confirmTarget || (background && (currentLoad || document.hidden || $('photo').open || debounce)))return;
   const id=++revision;
   currentLoad?.abort();currentLoad=new AbortController();
   if(!background)$('refresh').classList.add('spin');
   try{
     const data=await request('',{page,state,q:$('query').value.trim(),order:$('sort').value},currentLoad);
-    if(valid(key) && revision===id)render(data);
+    if(valid(key) && revision===id && !confirmTarget)render(data);
   }catch{
     if(!valid(key) || revision!==id)return;
     if($('work').hidden)gate('Tickets indisponibles','La connexion au service a échoué. Vérifiez votre connexion et réessayez.','retry');
@@ -573,15 +642,43 @@ async function load(background=false){
     if(revision===id){currentLoad=null;$('refresh').classList.remove('spin')}
   }
 }
-async function change(t,value){
-  if(working || value===t.state || !valid(epoch))return;
+function confirmTrash(t){
+  if(working || confirmTarget || !valid(epoch) || t.trashed || t.id!==selected)return;
+  confirmTarget=t;
+  $('trashHeading').textContent='Supprimer le ticket #'+t.id+' ?';
+  $('confirmTrash').showModal();
+}
+$('cancelTrash').onclick=()=>$('confirmTrash').close();
+$('confirmTrash').onclose=()=>{confirmTarget=null};
+$('acceptTrash').onclick=()=>{
+  const t=confirmTarget;confirmTarget=null;$('confirmTrash').close();
+  if(t && valid(epoch) && t.id===selected)change(t,t.state,'trash');
+};
+function removeFromView(t,removing){
+  if(!snapshot)return;
+  const counts={...snapshot.counts}, delta=removing?1:-1;
+  counts.trash=(counts.trash||0)+delta;
+  counts.all-=delta;counts[t.state]-=delta;
+  if($('work').classList.contains('open'))back();
+  render({...snapshot,counts,total:Math.max(0,snapshot.total-1),tickets:rows.filter(r=>r.id!==t.id)});
+}
+async function change(t,value,action='state'){
+  if(working || (action==='state' && value===t.state) || !valid(epoch))return;
   const key=epoch;working=true;revision++;currentLoad?.abort();currentLoad=null;
   $('detail').querySelectorAll('select,.end-tools button').forEach(n=>n.disabled=true);
   $('refresh').classList.add('spin');
   try{
-    const saved=await request('/'+t.id+'/etat',{previous:t.state,state:value});
+    const body=action==='state'?{previous:t.state,state:value}:{previous:t.state,action};
+    const saved=await request('/'+t.id+'/etat',body);
     if(!valid(key))return;
     if(saved.id!==t.id || saved.state!==value)throw new Error('incomplete');
+    if(action!=='state'){
+      const removing=action==='trash';
+      if(saved.trashed!==removing)throw new Error('incomplete');
+      removeFromView(t,removing);
+      toast('Ticket #'+t.id+(removing?' déplacé dans la corbeille.':' restauré et visible par le client.'));
+      return;
+    }
     t.state=value;last='';
     detail(t);$('list').querySelector('[data-id="'+t.id+'"]')?.replaceWith(row(t));
     toast('Ticket #'+t.id+' · '+labels[value]);
@@ -603,10 +700,13 @@ function turn(delta){
   if(mobile.matches)window.scrollTo(0,0);
 }
 for(const [code,label] of Object.entries(labels)){
-  const tab=button('tab',null,()=>{state=code;filter()},code==='all'?icon('inbox'):span('dot'),code==='done'?'Traités':label,span('count','0'));
+  const tab=button('tab',null,()=>{if(!working){state=code;filter()}},code==='all'?icon('inbox'):code==='trash'?icon('trash'):span('dot'),code==='done'?'Traités':label,span('count','0'));
   tab.dataset.state=code;$('tabs').append(tab);
 }
-$('reset').onclick=()=>{$('query').value='';state='all';filter()};
+$('reset').onclick=()=>{
+  const keepBin=state==='trash' && $('query').value.trim();
+  $('query').value='';state=keepBin?'trash':'all';filter();
+};
 $('refresh').onclick=()=>load();
 $('query').oninput=()=>{
   clearTimeout(debounce);revision++;currentLoad?.abort();currentLoad=null;
@@ -643,7 +743,7 @@ window.addEventListener('storage',e=>{
 });
 window.addEventListener('pagehide',()=>{paused=true;lock()});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-window.addEventListener('keydown',e=>{if(e.key==='Escape' && !$('photo').open && $('work').classList.contains('open'))back()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape' && !$('photo').open && !$('confirmTrash').open && $('work').classList.contains('open'))back()});
 mobile.addEventListener('change',()=>{$('work').classList.remove('open')});
 function check(){
   if(!martin())profileGate();
