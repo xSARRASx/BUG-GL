@@ -39,16 +39,16 @@
       <a id="btn-seo" href="seo.html" class="btn btn-ghost hidden">📊 SEO</a>
       <a id="btn-dettes" href="dettes.html" class="btn btn-ghost hidden">💰 Mes dettes</a>
       <template id="martin-inbox">
-        <a id="btn-nouvelle-interface" class="btn btn-ghost" href="https://martin.guestlucky.io/dashboard/retours-interface/equipe" target="_blank" rel="noopener noreferrer" title="Ouvrir les signalements clients dans GuestLucky (nouvel onglet)">
+        <a id="btn-nouvelle-interface" class="btn btn-ghost" href="nouvelle-interface.html" title="Consulter les tickets clients sur BUG-GL">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-5 4zM12 7v4m0 3v.1"/></svg>
-          Nouvelle interface <span aria-hidden="true">↗</span>
+          Nouvelle interface
         </a>
       </template>
       <button id="btn-archive" class="btn btn-ghost" title="Corbeille — bugs réglés depuis 7 jours">🗄️ Corbeille</button>
       <button id="btn-add" class="btn btn-primary">+ Nouveau</button>
     </div>
     <script id="martin-inbox-visibility">
-      // La sélection du profil contrôle le raccourci. GuestLucky vérifie les droits à l'ouverture.
+      // Le profil contrôle le bouton. Chaque accès aux tickets exige aussi une session privée.
       (() => {
         const account = document.getElementById("me");
         const template = document.getElementById("martin-inbox");
